@@ -84,7 +84,9 @@ function showRecoveryPanel(gate){
   if(login)login.style.display='none';if(recovery)recovery.style.display='block';if(msg)msg.textContent='';
 }
 function recoveryRedirectUrl(){
-  const u=new URL(window.location.href);u.hash='';u.search='';return u.toString();
+  // Always return password-recovery links to the published dev app,
+  // never to a local development server such as localhost:3000.
+  return 'https://teachersergiy-wq.github.io/r0zklad/';
 }
 async function requestPasswordRecovery(){
   const email=$('teacher-email'),msg=$('teacher-login-message'),button=$('teacher-forgot-btn');
