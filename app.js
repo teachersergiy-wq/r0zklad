@@ -1,5 +1,5 @@
-const SUPABASE_URL = "https://vjjrwvraannccejyqcci.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_XYvCzMPGQjhT0AT2r2v3dw_zZIesIJB";
+const SUPABASE_URL = "https://ueimhsrfsegjqzxkxbjc.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_8iUAftwH_twLHVpK_9GH2A_PPh7O4-c";
 const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
 const COLORS=['#f5f5f4','#fce7f3','#ccfbf1','#dbeafe','#fef3c7','#ffe4e6','#e0f2fe'];
 const DAYS=['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
