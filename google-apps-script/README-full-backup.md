@@ -4,7 +4,7 @@
 
 ## Склад файлів
 
-- supabase/migrations/20261212131708_rz007_add_encrypted_full_backup_rpc.sql — захищена RPC-функція експорту та приватний allowlist backup-користувачів.\n- supabase/migrations/20261212191800_rz007_add_encrypted_backup_verification_rpc.sql — перевірка розшифрування та контрольних сум без повернення відкритих даних.
+- supabase/migrations/20261212131708_rz007_add_encrypted_full_backup_rpc.sql — захищена RPC-функція експорту та приватний allowlist backup-користувачів.\n- supabase/migrations/20261212191927_rz007_add_encrypted_backup_verification_rpc.sql — перевірка розшифрування та контрольних сум без повернення відкритих даних.
 - google-apps-script/FullBackup.gs — Google Apps Script для експорту, Drive, журналу, ротації та email-повідомлень.
 
 ## Що потрібно зробити власнику
