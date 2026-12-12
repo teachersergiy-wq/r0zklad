@@ -69,7 +69,7 @@ function runFullBackup() {
       new Date(),
       dailyName,
       monthlyName,
-      jsonText.length,
+      Utilities.newBlob(jsonText).getBytes().length,
       tableNames.length,
       totalRows,
       result.payload_sha256,
@@ -231,13 +231,13 @@ function createOrReplaceFile_(folder, fileName, content) {
 }
 
 function pruneBackups_(folder) {
-  pruneByPrefix_(folder, RZ_BACKUP_DAILY_PREFIX, RZ_BACKUP_DAILY_KEEP,
+  pruneByPrefix_(folder, RZ_BACKUP_DAILY_KEEP,
     /^r0zklad-backup-daily-(\d{4}-\d{2}-\d{2})\.json$/);
-  pruneByPrefix_(folder, RZ_BACKUP_MONTHLY_PREFIX, RZ_BACKUP_MONTHLY_KEEP,
+  pruneByPrefix_(folder, RZ_BACKUP_MONTHLY_KEEP,
     /^r0zklad-backup-monthly-(\d{4}-\d{2})\.json$/);
 }
 
-function pruneByPrefix_(folder, prefix, keepCount, pattern) {
+function pruneByPrefix_(folder, keepCount, pattern) {
   const files = folder.getFiles();
   const matches = [];
   while (files.hasNext()) {
