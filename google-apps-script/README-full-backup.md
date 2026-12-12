@@ -4,7 +4,7 @@
 
 ## Склад файлів
 
-- supabase/migrations/20261212150000_rz007_add_encrypted_full_backup_rpc.sql — захищена RPC-функція експорту та приватний allowlist backup-користувачів.
+- supabase/migrations/20261212131708_rz007_add_encrypted_full_backup_rpc.sql — захищена RPC-функція експорту та приватний allowlist backup-користувачів.\n- supabase/migrations/20261212191800_rz007_add_encrypted_backup_verification_rpc.sql — перевірка розшифрування та контрольних сум без повернення відкритих даних.
 - google-apps-script/FullBackup.gs — Google Apps Script для експорту, Drive, журналу, ротації та email-повідомлень.
 
 ## Що потрібно зробити власнику
@@ -39,7 +39,7 @@
 
 Функція формує один узгоджений PostgreSQL statement snapshot для всіх таблиць. Маніфест містить список таблиць, кількість рядків, SHA-256 кожної таблиці, загальну кількість рядків, час експорту та UUID Auth-користувачів, на які посилаються зовнішні ключі. Самі таблиці, включно з access_token, old_token та ai_api_tokens.token_hash, передаються тільки в зашифрованому payload.
 
-Apps Script записує в журнал кількості рядків і SHA-256, а також контрольні суми payload і ciphertext. У разі помилки він записує повідомлення без секретів і надсилає email.
+Apps Script записує в журнал кількості рядків і SHA-256, а також контрольні суми payload і ciphertext. Функція verifyLatestBackup читає останній щоденний файл із Drive, перевіряє SHA-256 ciphertext, передає шифротекст у захищену RPC-функцію, яка розшифровує його всередині r0zklad-dev, звіряє SHA-256 payload і кожної таблиці та повертає лише метадані перевірки — без рядків таблиць. Результат записується в Backup_Verification. У разі помилки основний backup-скрипт записує повідомлення без секретів і надсилає email.
 
 ## Важливі обмеження
 
