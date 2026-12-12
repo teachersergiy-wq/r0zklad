@@ -109,6 +109,108 @@ function runFullBackup() {
   }
 }
 
+/**
+ * Verifies the newest daily backup by decrypting it inside r0zklad-dev.
+ * The database returns validation metadata only; plaintext is never sent to Apps Script.
+ */
+function verifyLatestBackup() {
+  const cfg = getBackupConfig_();
+  const accessToken = authenticateBackupUser_(cfg);
+  const folder = DriveApp.getFolderById(cfg.folderId);
+  const iterator = folder.getFiles();
+  const candidates = [];
+
+  while (iterator.hasNext()) {
+    const file = iterator.next();
+    if (/^r0zklad-backup-daily-\\d{4}-\\d{2}-\\d{2}\\.json$/.test(file.getName())) {
+      candidates.push(file);
+    }
+  }
+
+  if (candidates.length === 0) {
+    throw new Error('У папці не знайдено щоденної резервної копії.');
+  }
+
+  candidates.sort(function(a, b) {
+    return b.getName().localeCompare(a.getName());
+  });
+
+  const file = candidates[0];
+  let envelope;
+  try {
+    envelope = JSON.parse(file.getBlob().getDataAsString('UTF-8'));
+  } catch (error) {
+    throw new Error('Файл резервної копії не є коректним JSON-конвертом.');
+  }
+
+  if (!envelope ||
+      envelope.format !== 'r0zklad-encrypted-backup' ||
+      envelope.format_version !== 1 ||
+      !envelope.payload_base64 ||
+      !/^[0-9a-f]{64}$/i.test(envelope.payload_sha256 || '') ||
+      !/^[0-9a-f]{64}$/i.test(envelope.ciphertext_sha256 || '')) {
+    throw new Error('Формат зашифрованої резервної копії неочікуваний.');
+  }
+
+  const cipherBytes = Utilities.base64Decode(envelope.payload_base64);
+  const actualCipherHash = sha256Hex_(cipherBytes);
+  if (actualCipherHash !== envelope.ciphertext_sha256) {
+    throw new Error('SHA-256 шифротексту не збігається з файлом.');
+  }
+
+  const result = requestBackupVerification_(cfg, accessToken, envelope);
+  if (!result || result.valid !== true) {
+    const reason = result && result.reason ? result.reason : 'unknown';
+    throw new Error('Перевірка резервної копії не пройдена: ' + reason);
+  }
+
+  appendVerificationLog_(cfg, new Date(), file.getName(), result);
+  return {
+    status: 'VERIFIED',
+    file: file.getName(),
+    table_count: Number(result.table_count || 0),
+    total_rows: Number(result.total_rows || 0),
+    payload_sha256: result.payload_sha256,
+    table_hashes_verified: result.table_hashes_verified === true
+  };
+}
+
+function requestBackupVerification_(cfg, accessToken, envelope) {
+  return fetchJson_(
+    cfg.supabaseUrl + '/rest/v1/rpc/v2_verify_full_backup',
+    {
+      method: 'post',
+      contentType: 'application/json',
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: 'Bearer ' + accessToken
+      },
+      payload: JSON.stringify({
+        p_payload_base64: envelope.payload_base64,
+        p_expected_sha256: envelope.payload_sha256,
+        p_passphrase: cfg.encryptionKey
+      })
+    },
+    'Не вдалося перевірити зашифрований backup'
+  );
+}
+
+function appendVerificationLog_(cfg, when, fileName, result) {
+  const sheet = getOrCreateSheet_(cfg, 'Backup_Verification', [
+    'Час UTC', 'Статус', 'Файл', 'Таблиць', 'Рядків загалом',
+    'SHA-256 payload', 'Контрольні суми таблиць'
+  ]);
+  sheet.appendRow([
+    when.toISOString(),
+    'VERIFIED',
+    fileName,
+    Number(result.table_count || 0),
+    Number(result.total_rows || 0),
+    result.payload_sha256 || '',
+    result.table_hashes_verified === true ? 'OK' : 'FAILED'
+  ]);
+}
+
 function installDailyBackupTrigger() {
   ScriptApp.getProjectTriggers()
     .filter(function(trigger) {
